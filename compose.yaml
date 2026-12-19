@@ -1,0 +1,61 @@
+services:
+  llama-server:
+    image: llama-server
+    container_name: llama-server
+    build:
+      context: .
+      dockerfile: llama.Dockerfile
+    volumes:
+      - ./llama/config:/etc/llama.cpp:ro
+      - ./models:/models:ro
+    restart: no
+    network_mode: host
+  webui:
+    container_name: webui
+    image: ghcr.io/open-webui/open-webui:main
+    volumes:
+      - ./open-webui:/app/backend/data:rw
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: no
+    env_file:
+      - webui.env
+    network_mode: host
+    depends_on:
+      - llama-server
+  searxng:
+    container_name: searxng
+    image: searxng/searxng:latest
+    volumes:
+      - ./searxng/settings:/etc/searxng:rw
+    env_file:
+      - ./searxng/environment/searxng.env
+    restart: no
+    cap_drop:
+     - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: 1
+    network_mode: host
+  opencode:
+    container_name: opencode
+    build:
+      context: .
+      dockerfile: opencode.Dockerfile
+    image: opencode
+    restart: no
+    volumes:
+      - ./opencode/data:/root/.local/share/opencode
+      - ./opencode/config:/root/.config/opencode
+      - ~/.local/bin/browse:/usr/local/bin/browse:ro
+      - ~/.local/share/browse:/root/.local/share/browse:ro
+      - ./workspace:/workspace
+    working_dir: /workspace
+    network_mode: host

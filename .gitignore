@@ -1,0 +1,14 @@
+models/*
+!models/.gitkeep
+
+open-webui/*
+!open-webui/.gitkeep
+
+opencode/config/*
+!opencode/config/opencode.json
+
+opencode/data/*
+!opencode/data/.gitkeep
+
+workspace/*
+!workspace/.gitkeep
