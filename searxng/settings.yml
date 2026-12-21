@@ -1,7 +1,6 @@
 use_default_settings: true
 
 server:
-  secret_key: "not_very_secret"
   image_proxy: true
   limiter: false
 

@@ -1,0 +1,7 @@
+.env.secrets
+.env.secrets.example
+.git
+models
+open-webui
+opencode/data
+workspace

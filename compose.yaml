@@ -5,31 +5,61 @@ services:
     build:
       context: .
       dockerfile: llama.Dockerfile
+      args:
+        LLAMA_BASE_IMAGE: ${LLAMA_BASE_IMAGE:?set LLAMA_BASE_IMAGE in .env}
     volumes:
       - ./llama/config:/etc/llama.cpp:ro
       - ./models:/models:ro
+    environment:
+      LLAMA_API_KEY: ${LLAMA_API_KEY:?set LLAMA_API_KEY in .env.secrets}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9931/health || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
     restart: no
     network_mode: host
-  webui:
-    container_name: webui
-    image: ghcr.io/open-webui/open-webui:main
-    volumes:
-      - ./open-webui:/app/backend/data:rw
-    extra_hosts:
-      - host.docker.internal:host-gateway
+  opencode:
+    container_name: opencode
+    build:
+      context: .
+      dockerfile: opencode.Dockerfile
+      args:
+        OPENCODE_VERSION: ${OPENCODE_VERSION:?set OPENCODE_VERSION in .env}
+        OPENCODE_BASE_IMAGE: ${OPENCODE_BASE_IMAGE:?set OPENCODE_BASE_IMAGE in .env}
+    image: opencode
+    user: "1000:1000"
+    stdin_open: true
+    tty: true
+    environment:
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env.secrets}
+      LLAMA_API_KEY: ${LLAMA_API_KEY:?set LLAMA_API_KEY in .env.secrets}
     restart: no
-    env_file:
-      - webui.env
+    volumes:
+      - ./opencode/data:/home/opencode/.local/share/opencode:rw
+      - ./opencode/config:/home/opencode/.config/opencode:ro
+      - ./workspace:/workspace
+      - ~/.local/bin/browse:/usr/local/bin/browse:ro
+      - ~/.local/share/browse:/home/opencode/.local/share/browse:ro
+    working_dir: /workspace
     network_mode: host
     depends_on:
-      - llama-server
+      llama-server:
+        condition: service_healthy
+    healthcheck:
+     test: ["CMD-SHELL", "curl -sfu opencode:$$OPENCODE_PASSWORD http://127.0.0.1:4096/api/info >/dev/null 2>&1 || exit 1"]
+     interval: 30s
+     timeout: 15s
+     retries: 3
+     start_period: 60s
   searxng:
     container_name: searxng
-    image: searxng/searxng:latest
+    image: ${SEARXNG_IMAGE:?set SEARXNG_IMAGE in .env}
     volumes:
-      - ./searxng/settings:/etc/searxng:rw
-    env_file:
-      - ./searxng/environment/searxng.env
+      - ./searxng:/etc/searxng:rw
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env.secrets}
     restart: no
     cap_drop:
      - ALL
@@ -44,18 +74,35 @@ services:
         max-size: 1m
         max-file: 1
     network_mode: host
-  opencode:
-    container_name: opencode
-    build:
-      context: .
-      dockerfile: opencode.Dockerfile
-    image: opencode
-    restart: no
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+  webui:
+    container_name: webui
+    image: ${OPEN_WEBUI_IMAGE:?set OPEN_WEBUI_IMAGE in .env.secrets}
     volumes:
-      - ./opencode/data:/root/.local/share/opencode
-      - ./opencode/config:/root/.config/opencode
-      - ~/.local/bin/browse:/usr/local/bin/browse:ro
-      - ~/.local/share/browse:/root/.local/share/browse:ro
-      - ./workspace:/workspace
-    working_dir: /workspace
+      - ./open-webui:/app/backend/data:rw
+    restart: no
+    env_file:
+      - webui.env
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env.secrets}
+      OPENAI_API_KEY: ${LLAMA_API_KEY:?set LLAMA_API_KEY in .env.secrets}
+      DEFAULT_INTERFACE_SETTINGS: '{"webSearch": "always"}'
+      WEBUI_AUTH: False
     network_mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      llama-server:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+  
