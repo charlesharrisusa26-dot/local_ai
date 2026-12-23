@@ -13,8 +13,8 @@ opencode/data/*
 workspace/*
 !workspace/.gitkeep
 
-searxng/*
-!searxng/settings.yml
+searxng/data/*
+!searxng/data/.gitkeep
 
 # Local secrets for docker compose (see .env.secrets.example)
 .env.secrets

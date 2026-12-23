@@ -55,11 +55,20 @@ services:
      start_period: 60s
   searxng:
     container_name: searxng
-    image: ${SEARXNG_IMAGE:?set SEARXNG_IMAGE in .env}
+    build:
+      context: .
+      dockerfile: searxng.Dockerfile
+      args:
+        SEARXNG_BASE_IMAGE: ${SEARXNG_BASE_IMAGE:?set SEARXNG_BASE_IMAGE in .env}
+    image: searxng
+    user: 1000:1000
     volumes:
-      - ./searxng:/etc/searxng:rw
+      - ./searxng/config:/etc/searxng:ro
+      - ./searxng/data:/var/cache/searxng:rw
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env.secrets}
+      GRANIAN_HOST: 127.0.0.1
+      GRANIAN_PORT: 8080
     restart: no
     cap_drop:
      - ALL
