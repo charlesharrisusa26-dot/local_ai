@@ -91,7 +91,7 @@ services:
       start_period: 30s
   webui:
     container_name: webui
-    image: ${OPEN_WEBUI_IMAGE:?set OPEN_WEBUI_IMAGE in .env.secrets}
+    image: ${OPEN_WEBUI_IMAGE:?set OPEN_WEBUI_IMAGE in .env}
     volumes:
       - ./open-webui:/app/backend/data:rw
     restart: no

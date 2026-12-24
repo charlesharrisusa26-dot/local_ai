@@ -1,4 +1,4 @@
-# Local AI Stack
+# Local AI Development Stack
 
 A local AI development stack for an **Ubuntu LTS desktop**, defined by the committed Docker Compose configuration. All four Compose services use `network_mode: host`; `compose.yaml` does not define any `ports` mappings. Services configured for loopback, are reachable only through the host's `127.0.0.1` interface.
 
@@ -16,7 +16,7 @@ A local AI development stack for an **Ubuntu LTS desktop**, defined by the commi
 
 | Requirement | Details |
 | --- | --- |
-| Host | Ubuntu LTS desktop with Docker and the Compose plugin, plus Make. |
+| Host | Ubuntu LTS desktop with Docker, the Compose plugin, and Make. Configured models require 128GB or more system RAM, no VRAM required. |
 | Models | The GGUF model files referenced by `llama/config/models.ini`, placed under `models/`. Model files are not committed. |
 | OpenCode Browse | Install OpenCode Browse on the host and provide `~/.local/bin/browse` (the `browse` executable). |
 | Chromium | Install Chromium on the host. OpenCode Browse also requires its extension data under `~/.local/share/browse`. |
@@ -43,7 +43,9 @@ A local AI development stack for an **Ubuntu LTS desktop**, defined by the commi
 
 4. Place the GGUF files expected by `llama/config/models.ini` under `models/`, preserving the paths in that file. All shards of each multi-file GGUF model, its draft model, multimodal projector, and chat template must be present.
 
-5. Build the images and start the stack:
+5. Adjust `threads` in `llama/config/config.ini` to your processor's core count.
+
+6. Build the images and start the stack:
 
    ```sh
    make build
@@ -56,7 +58,7 @@ A local AI development stack for an **Ubuntu LTS desktop**, defined by the commi
    docker compose --env-file .env.secrets --env-file .env up -d --build
    ```
 
-6. Open WebUI at <http://127.0.0.1:3000>.
+7. Open WebUI at <http://127.0.0.1:3000> and OpenCode at <http://127.0.0.1:4096>.
 
 ## Environment files
 
@@ -67,7 +69,7 @@ A local AI development stack for an **Ubuntu LTS desktop**, defined by the commi
 | `.env.secrets.example` | Template containing the four required secret variable names |
 | `webui.env` | Open WebUI settings for the llama.cpp API and SearXNG web search |
 
-The Makefile loads both `.env.secrets` and `.env` for Compose commands. Use `.env` for image settings, including `OPEN_WEBUI_IMAGE`, even though one Compose error message refers to `.env.secrets`.
+The Makefile loads both `.env.secrets` and `.env` for Compose commands. Use `.env` for image settings.
 
 ## Secrets
 
@@ -82,9 +84,9 @@ To rotate credentials, edit `.env.secrets` and recreate the containers with the 
   - `qwen4-35b` (Qwen 4 35B GGUF), including a draft model, multimodal projector, and chat template;
   - `mistralai5-95b` (NemoChonk Nano 95B Preview GGUF), including a draft model, multimodal projector, and chat template.
 - The paths in `models.ini` are authoritative. Ensure all referenced files and the companion shards for multi-file GGUF models are present under `models/`.
-- `llama/config/config.ini` configures the server on `127.0.0.1:9931`, lazy loading, a maximum of one loaded model, 32 threads, and draft-MTP settings.
+- `llama/config/config.ini` configures the server on `127.0.0.1:9931`, lazy loading, a maximum of one loaded model, 32 threads (adjust as needed), and draft-MTP settings.
 - `opencode/config/opencode.json` defines the `llama-server` provider at `http://127.0.0.1:9931/v1`, both model aliases, and the required local `browse` MCP command.
-- `webui.env` connects Open WebUI to the same llama.cpp API and to SearXNG at `http://127.0.0.1:8080/search`. SearXNG is bound to `127.0.0.1:8080`, not to all host interfaces.
+- `webui.env` connects Open WebUI to the same llama.cpp API and to SearXNG at `http://127.0.0.1:8080/search`.
 
 ## Persistent paths
 
