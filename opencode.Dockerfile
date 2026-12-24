@@ -10,10 +10,10 @@ RUN apt-get update \
         ca-certificates \
         git \
         tar \
-        bash \
+        zsh \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -g 1000 opencode \
-    && useradd -m -u 1000 -g 1000 -s /bin/bash opencode
+    && useradd -m -u 1000 -g 1000 -s /bin/zsh opencode
 
 USER 1000:1000
 

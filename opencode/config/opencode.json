@@ -1,6 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "agent": {
+  "shell": "/bin/zsh",
+  "default_agent": "plan",
+  "model": "llama-server/qwen4-35b#xhigh",
+  "update": "notify",
+  "formatter": true,
+  "agents": {
     "plan": {
       "permission": {
         "edit": "ask",
