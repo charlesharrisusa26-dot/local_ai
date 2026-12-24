@@ -1,6 +1,6 @@
 # Local AI Stack
 
-A local, single-host AI stack defined by the committed Docker Compose configuration. All four Compose services use `network_mode: host`; `compose.yaml` does not define any `ports` mappings.
+A local AI development stack for an **Ubuntu LTS desktop**, defined by the committed Docker Compose configuration. All four Compose services use `network_mode: host`; `compose.yaml` does not define any `ports` mappings. Services configured for loopback, are reachable only through the host's `127.0.0.1` interface.
 
 ## Services
 
@@ -8,19 +8,19 @@ A local, single-host AI stack defined by the committed Docker Compose configurat
 | --- | --- | --- | --- |
 | llama-server | Local image built from `llama.Dockerfile` | `127.0.0.1:9931` | `LLAMA_API_KEY` from `.env.secrets`; configuration from `llama/config/` |
 | Open WebUI | `OPEN_WEBUI_IMAGE` from `.env` (currently `ghcr.io/open-webui/open-webui:v0.14.3`) | `127.0.0.1:3000` | `WEBUI_AUTH=False`; SearXNG-backed web search |
-| SearXNG | `SEARXNG_IMAGE` from `.env` (currently `searxng/searxng:2026.12.22-3d7dbb6a3`) | Port `8080` | `SEARXNG_SECRET`; default settings with HTML and JSON output |
-| OpenCode | Local image built from `opencode.Dockerfile` | `127.0.0.1:4096` | `OPENCODE_PASSWORD` and `LLAMA_API_KEY` from `.env.secrets` |
-| Chromium (debug) | Host command via `make chromium` | `127.0.0.1:9222` | Optional browser automation for the OpenCode `browse` MCP server |
+| SearXNG | `SEARXNG_BASE_IMAGE` from `.env` (currently `searxng/searxng:2026.12.22-3d7dbb6a3`) | `127.0.0.1:8080` | `SEARXNG_SECRET`; loopback-only binding; HTML and JSON output |
+| OpenCode | Local image built from `opencode.Dockerfile` | `127.0.0.1:4096` | `OPENCODE_PASSWORD` and `LLAMA_API_KEY` from `.env.secrets`; required OpenCode Browse MCP integration |
+| Chromium (debug) | Required host command via `make chromium` | `127.0.0.1:9222` | Required browser automation for the OpenCode `browse` MCP server |
 
 ## Prerequisites
 
-- Docker with the Compose plugin, and Make.
-- The GGUF model files referenced by `llama/config/models.ini`, placed under `models/`. Model files are not committed.
-- For the optional OpenCode `browse` MCP integration, the host must provide:
-  - `~/.local/bin/browse` (the `browse` executable);
-  - Chromium and the opencode browse extension data under `~/.local/share/browse`.
-
-  These paths are bind-mounted by the `opencode` service. Create them before starting the stack if you want to avoid Docker creating empty root-owned directories.
+| Requirement | Details |
+| --- | --- |
+| Host | Ubuntu LTS desktop with Docker and the Compose plugin, plus Make. |
+| Models | The GGUF model files referenced by `llama/config/models.ini`, placed under `models/`. Model files are not committed. |
+| OpenCode Browse | Install OpenCode Browse on the host and provide `~/.local/bin/browse` (the `browse` executable). |
+| Chromium | Install Chromium on the host. OpenCode Browse also requires its extension data under `~/.local/share/browse`. |
+| Browser process | Start Chromium with `make chromium` and keep it running when using OpenCode browser automation. |
 
 ## Quick start
 
@@ -33,8 +33,17 @@ A local, single-host AI stack defined by the committed Docker Compose configurat
 
    Required variables are `WEBUI_SECRET_KEY`, `SEARXNG_SECRET`, `LLAMA_API_KEY`, and `OPENCODE_PASSWORD`.
 
-3. Add the model files expected by `llama/config/models.ini` under `models/`.
-4. Build the images and start the stack:
+3. Install and configure the required OpenCode Browse and Chromium prerequisites described above. In a separate terminal, start the debug browser:
+
+   ```sh
+   make chromium
+   ```
+
+   Keep this process running for browser automation.
+
+4. Place the GGUF files expected by `llama/config/models.ini` under `models/`, preserving the paths in that file. All shards of each multi-file GGUF model, its draft model, multimodal projector, and chat template must be present.
+
+5. Build the images and start the stack:
 
    ```sh
    make build
@@ -47,13 +56,13 @@ A local, single-host AI stack defined by the committed Docker Compose configurat
    docker compose --env-file .env.secrets --env-file .env up -d --build
    ```
 
-5. Open WebUI at <http://127.0.0.1:3000>.
+6. Open WebUI at <http://127.0.0.1:3000>.
 
 ## Environment files
 
 | File | Purpose |
 | --- | --- |
-| `.env` | Tracked build arguments and image selections: `OPENCODE_VERSION`, `OPENCODE_BASE_IMAGE`, `LLAMA_BASE_IMAGE`, `SEARXNG_IMAGE`, and `OPEN_WEBUI_IMAGE` |
+| `.env` | Tracked build arguments and image selections: `OPENCODE_VERSION`, `OPENCODE_BASE_IMAGE`, `LLAMA_BASE_IMAGE`, `SEARXNG_BASE_IMAGE`, and `OPEN_WEBUI_IMAGE` |
 | `.env.secrets` | Local, gitignored credentials; created from `.env.secrets.example` |
 | `.env.secrets.example` | Template containing the four required secret variable names |
 | `webui.env` | Open WebUI settings for the llama.cpp API and SearXNG web search |
@@ -70,11 +79,12 @@ To rotate credentials, edit `.env.secrets` and recreate the containers with the 
 
 - `models/` is gitignored except for `models/.gitkeep`; it is mounted read-only at `/models` in `llama-server`.
 - `llama/config/models.ini` defines two model aliases:
-  - `qwen4-35b` (Qwen 4 35B GGUF);
-  - `mistralai5-95b` (NemoChonk Nano 95B Preview GGUF), with a draft model for speculative decoding.
+  - `qwen4-35b` (Qwen 4 35B GGUF), including a draft model, multimodal projector, and chat template;
+  - `mistralai5-95b` (NemoChonk Nano 95B Preview GGUF), including a draft model, multimodal projector, and chat template.
+- The paths in `models.ini` are authoritative. Ensure all referenced files and the companion shards for multi-file GGUF models are present under `models/`.
 - `llama/config/config.ini` configures the server on `127.0.0.1:9931`, lazy loading, a maximum of one loaded model, 32 threads, and draft-MTP settings.
-- `opencode/config/opencode.json` defines the `llama-server` provider at `http://127.0.0.1:9931/v1`, both model aliases, and the local `browse` MCP command.
-- `webui.env` connects Open WebUI to the same llama.cpp API and to SearXNG at `http://127.0.0.1:8080/search`.
+- `opencode/config/opencode.json` defines the `llama-server` provider at `http://127.0.0.1:9931/v1`, both model aliases, and the required local `browse` MCP command.
+- `webui.env` connects Open WebUI to the same llama.cpp API and to SearXNG at `http://127.0.0.1:8080/search`. SearXNG is bound to `127.0.0.1:8080`, not to all host interfaces.
 
 ## Persistent paths
 
@@ -86,7 +96,8 @@ To rotate credentials, edit `.env.secrets` and recreate the containers with the 
 | `opencode/data/` | OpenCode data, mounted read-write |
 | `opencode/config/` | OpenCode configuration, mounted read-only |
 | `workspace/` | OpenCode working directory, mounted at `/workspace` in the committed Compose file |
-| `searxng/` | SearXNG settings, mounted read-write |
+| `searxng/config/` | SearXNG settings, mounted read-only |
+| `searxng/data/` | SearXNG cache, mounted read-write |
 
 For the data directories covered by `.gitignore`, generated files are kept out of Git while the tracked configuration and `.gitkeep` files remain.
 
@@ -99,7 +110,7 @@ The committed `.env` selects these versions and base images:
 | `OPENCODE_VERSION` | `2.6.7` |
 | `OPENCODE_BASE_IMAGE` | `python:3.15-slim` |
 | `LLAMA_BASE_IMAGE` | `debian:trixie-slim` |
-| `SEARXNG_IMAGE` | `searxng/searxng:2026.12.22-3d7dbb6a3` |
+| `SEARXNG_BASE_IMAGE` | `searxng/searxng:2026.12.22-3d7dbb6a3` |
 | `OPEN_WEBUI_IMAGE` | `ghcr.io/open-webui/open-webui:v0.14.3` |
 
 `llama.Dockerfile` pins the llama.cpp source commit to `80ca635e13fe0baadbb82861e5937b0400ce7ba2`, which includes the NemoChonk support needed by `mistralai5-95b`. OpenCode is downloaded from its release archive using `OPENCODE_VERSION`; the version is supplied by `.env`, not by a default in the Dockerfile.
@@ -109,9 +120,10 @@ The committed `.env` selects these versions and base images:
 - `make build` — build the images with both environment files loaded.
 - `make run` — run `docker compose ... up` in the foreground.
 - `make clean` — run `docker compose down --rmi local --remove-orphans`, then `docker builder prune -a -f`. Bind-mounted data is kept, but the builder prune can remove more than this stack's cached images.
-- `make chromium` — launch host Chromium with remote debugging on `127.0.0.1:9222` for the optional browse integration.
+- `make chromium` — launch the required host Chromium with remote debugging on `127.0.0.1:9222` for OpenCode Browse; leave it running for browser automation.
 
 ## Runtime notes
 
 - OpenCode and Open WebUI wait for a healthy `llama-server`; Open WebUI also waits for a healthy SearXNG service. All Compose services have healthchecks and are configured with `restart: no`.
+- SearXNG uses `127.0.0.1:8080` in both `searxng/config/settings.yml` and the Compose `GRANIAN_HOST` setting. Open WebUI accesses it through the same loopback address.
 - Because the services use host networking, review their bind addresses and authentication settings before exposing the host to other machines or untrusted networks. In particular, the committed Open WebUI configuration disables WebUI authentication.
