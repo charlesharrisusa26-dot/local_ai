@@ -35,6 +35,7 @@ services:
     environment:
       OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env.secrets}
       LLAMA_API_KEY: ${LLAMA_API_KEY:?set LLAMA_API_KEY in .env.secrets}
+      SEARXNG_URL: http://127.0.0.1:8080
     restart: no
     volumes:
       - ./opencode/data:/home/opencode/.local/share/opencode:rw
@@ -67,6 +68,7 @@ services:
       - ./searxng/data:/var/cache/searxng:rw
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env.secrets}
+      SEARXNG_CONTACT_URL: ${SEARXNG_CONTACT_URL:?set SEARXNG_CONTACT_URL in .env.secrets}
       GRANIAN_HOST: 127.0.0.1
       GRANIAN_PORT: 8080
     restart: no

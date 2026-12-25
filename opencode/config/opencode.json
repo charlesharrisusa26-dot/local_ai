@@ -69,5 +69,11 @@
       "type": "local",
       "command": ["/usr/local/bin/browse", "mcp"]
     }
+  },
+  "plugins": [
+    "@openchamber/opencode-search-providers"
+  ],
+  "websearch": {
+    "provider": "searxng"
   }
 }
