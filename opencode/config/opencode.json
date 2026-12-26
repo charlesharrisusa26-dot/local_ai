@@ -57,8 +57,28 @@
           ],
           "limit": { 
             "context": 1048576, 
-            "input": 1048576, 
+            "input": 786432,
             "output": 262144 
+          }
+        },
+        "muse-glimmer-1.5": {
+          "name": "muse-glimmer-1.5",
+          "modelID": "muse-glimmer-1.5",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "variants": [
+            { "id": "low", "settings": { "reasoningEffort": "low" } },
+            { "id": "medium", "settings": { "reasoningEffort": "medium" } },
+            { "id": "high", "settings": { "reasoningEffort": "high" } },
+            { "id": "xhigh", "settings": { "reasoningEffort": "xhigh" } }
+          ],
+          "limit": { 
+            "context": 1048576, 
+            "input": 1015808, 
+            "output": 32768 
           }
         }
       }

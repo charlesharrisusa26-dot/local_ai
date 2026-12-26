@@ -7,6 +7,7 @@ services:
       dockerfile: llama.Dockerfile
       args:
         LLAMA_BASE_IMAGE: ${LLAMA_BASE_IMAGE:?set LLAMA_BASE_IMAGE in .env}
+        LLAMA_BUILD_TAG: ${LLAMA_BUILD_TAG:?set LLAMA_BUILD_TAG in .env}
     volumes:
       - ./llama/config:/etc/llama.cpp:ro
       - ./models:/models:ro
@@ -104,6 +105,7 @@ services:
       OPENAI_API_KEY: ${LLAMA_API_KEY:?set LLAMA_API_KEY in .env.secrets}
       DEFAULT_INTERFACE_SETTINGS: '{"webSearch": "always"}'
       WEBUI_AUTH: False
+      ENABLE_OLLAMA_API: False
     network_mode: host
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health || exit 1"]

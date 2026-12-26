@@ -80,9 +80,10 @@ To rotate credentials, edit `.env.secrets` and recreate the containers with the 
 ## Models and application configuration
 
 - `models/` is gitignored except for `models/.gitkeep`; it is mounted read-only at `/models` in `llama-server`.
-- `llama/config/models.ini` defines two model aliases:
+- `llama/config/models.ini` defines three model aliases:
   - `qwen4-35b` (Qwen 4 35B GGUF), including a draft model, multimodal projector, and chat template;
   - `mistralai5-95b` (NemoChonk Nano 95B Preview GGUF), including a draft model, multimodal projector, and chat template.
+  - `muse-glimmer-1.5` (Muse Glimmer 1.5 30B GGUF), including a draft model, multimodal projector, and chat template.
 - The paths in `models.ini` are authoritative. Ensure all referenced files and the companion shards for multi-file GGUF models are present under `models/`.
 - `llama/config/config.ini` configures the server on `127.0.0.1:9931`, lazy loading, a maximum of one loaded model, 32 threads (adjust as needed), and draft-MTP settings.
 - `opencode/config/opencode.json` defines the `llama-server` provider at `http://127.0.0.1:9931/v1`, both model aliases, and the required local `browse` MCP command.
@@ -112,10 +113,9 @@ The committed `.env` selects these versions and base images:
 | `OPENCODE_VERSION` | `2.6.7` |
 | `OPENCODE_BASE_IMAGE` | `python:3.15-slim` |
 | `LLAMA_BASE_IMAGE` | `debian:trixie-slim` |
+| `LLAMA_BUILD_TAG` | `b13718` |
 | `SEARXNG_BASE_IMAGE` | `searxng/searxng:2026.12.22-3d7dbb6a3` |
 | `OPEN_WEBUI_IMAGE` | `ghcr.io/open-webui/open-webui:v0.14.3` |
-
-`llama.Dockerfile` pins the llama.cpp source commit to `80ca635e13fe0baadbb82861e5937b0400ce7ba2`, which includes the NemoChonk support needed by `mistralai5-95b`. OpenCode is downloaded from its release archive using `OPENCODE_VERSION`; the version is supplied by `.env`, not by a default in the Dockerfile.
 
 ## Makefile targets
 
